@@ -52,7 +52,7 @@ pub enum ConfigEdit {
     /// Record when the project external config migration prompt was last shown.
     SetNoticeExternalConfigMigrationPromptProjectLastPromptedAt(String, i64),
     /// Record that a migration prompt was shown for an old->new model mapping.
-    RecordModelMigrationSeen { from: String, to: String },
+    RecordModelMigrationPromptAcknowledged { from: String, to: String },
     /// Replace the entire `[mcp_servers]` table.
     ReplaceMcpServers(BTreeMap<String, McpServerConfig>),
     /// Set or clear a skill config entry under `[[skills.config]]` by path.
@@ -476,9 +476,13 @@ impl ConfigDocument {
                 ],
                 value(*timestamp),
             )),
-            ConfigEdit::RecordModelMigrationSeen { from, to } => Ok(self.write_value(
+            ConfigEdit::RecordModelMigrationPromptAcknowledged { from, to } => Ok(self.write_value(
                 Scope::Global,
-                &[NOTICE_TABLE_KEY, "model_migrations", from.as_str()],
+                &[
+                    NOTICE_TABLE_KEY,
+                    "model_migration_prompt_acknowledgements",
+                    from.as_str(),
+                ],
                 value(to.clone()),
             )),
             ConfigEdit::SetWindowsWslSetupAcknowledged(acknowledged) => Ok(self.write_value(
@@ -996,11 +1000,12 @@ impl ConfigEditsBuilder {
         self
     }
 
-    pub fn record_model_migration_seen(mut self, from: &str, to: &str) -> Self {
-        self.edits.push(ConfigEdit::RecordModelMigrationSeen {
+    pub fn record_model_migration_prompt_acknowledged(mut self, from: &str, to: &str) -> Self {
+        self.edits
+            .push(ConfigEdit::RecordModelMigrationPromptAcknowledged {
             from: from.to_string(),
             to: to.to_string(),
-        });
+            });
         self
     }
 

@@ -621,9 +621,12 @@ pub struct Notice {
     /// Tracks whether the user has seen the gpt-5.1-codex-max migration prompt
     #[serde(rename = "hide_gpt-5.1-codex-max_migration_prompt")]
     pub hide_gpt_5_1_codex_max_migration_prompt: Option<bool>,
-    /// Tracks acknowledged model migrations as old->new model slug mappings.
+    /// Legacy field for acknowledged model migration prompts stored as old->new model mappings.
     #[serde(default)]
     pub model_migrations: BTreeMap<String, String>,
+    /// Tracks acknowledged model migration prompts as old->new model slug mappings.
+    #[serde(default)]
+    pub model_migration_prompt_acknowledgements: BTreeMap<String, String>,
     /// Tracks scopes where external config migration prompts should be suppressed.
     #[serde(default)]
     pub external_config_migration_prompts: ExternalConfigMigrationPrompts,

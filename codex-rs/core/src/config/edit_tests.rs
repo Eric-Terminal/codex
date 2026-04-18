@@ -522,7 +522,7 @@ existing = "value"
 }
 
 #[test]
-fn blocking_record_model_migration_seen_preserves_table() {
+fn blocking_record_model_migration_prompt_acknowledged_preserves_table() {
     let tmp = tempdir().expect("tmpdir");
     let codex_home = tmp.path();
     std::fs::write(
@@ -535,7 +535,7 @@ existing = "value"
     apply_blocking(
         codex_home,
         /*profile*/ None,
-        &[ConfigEdit::RecordModelMigrationSeen {
+        &[ConfigEdit::RecordModelMigrationPromptAcknowledged {
             from: "gpt-5".to_string(),
             to: "gpt-5.1".to_string(),
         }],
@@ -546,7 +546,7 @@ existing = "value"
     let expected = r#"[notice]
 existing = "value"
 
-[notice.model_migrations]
+[notice.model_migration_prompt_acknowledgements]
 gpt-5 = "gpt-5.1"
 "#;
     assert_eq!(contents, expected);

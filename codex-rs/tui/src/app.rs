@@ -786,6 +786,17 @@ fn should_show_model_migration_prompt(
     false
 }
 
+fn acknowledged_model_migrations(config: &Config) -> BTreeMap<String, String> {
+    let mut acknowledged = config.notices.model_migrations.clone();
+    acknowledged.extend(
+        config
+            .notices
+            .model_migration_prompt_acknowledgements
+            .clone(),
+    );
+    acknowledged
+}
+
 fn migration_prompt_hidden(config: &Config, migration_config_key: &str) -> bool {
     match migration_config_key {
         HIDE_GPT_5_1_CODEX_MAX_MIGRATION_PROMPT_CONFIG => config
@@ -899,10 +910,11 @@ async fn handle_model_migration_prompt_if_needed(
         }
 
         let target_model = target_model.to_string();
+        let seen_migrations = acknowledged_model_migrations(config);
         if !should_show_model_migration_prompt(
             model,
             &target_model,
-            &config.notices.model_migrations,
+            &seen_migrations,
             available_models,
         ) {
             return None;
@@ -5787,7 +5799,10 @@ impl App {
                 to_model,
             } => {
                 if let Err(err) = ConfigEditsBuilder::new(&self.config.codex_home)
-                    .record_model_migration_seen(from_model.as_str(), to_model.as_str())
+                    .record_model_migration_prompt_acknowledged(
+                        from_model.as_str(),
+                        to_model.as_str(),
+                    )
                     .apply()
                     .await
                 {
@@ -10774,6 +10789,33 @@ guardian_approval = true
         assert!(!should_show_model_migration_prompt(
             "gpt-5.1",
             "gpt-5.1",
+            &seen,
+            &all_model_presets()
+        ));
+    }
+
+    #[tokio::test]
+    async fn acknowledged_model_migrations_uses_prompt_acknowledgement_table() {
+        let codex_home = tempdir().expect("temp codex home");
+        let mut config = ConfigBuilder::default()
+            .codex_home(codex_home.path().to_path_buf())
+            .build()
+            .await
+            .expect("config");
+        config
+            .notices
+            .model_migrations
+            .insert("gpt-5.1-codex".to_string(), "gpt-5.4".to_string());
+        config.notices.model_migration_prompt_acknowledgements.insert(
+            "gpt-5.1-codex".to_string(),
+            "gpt-5.2-codex".to_string(),
+        );
+
+        let seen = acknowledged_model_migrations(&config);
+        assert_eq!(seen.get("gpt-5.1-codex"), Some(&"gpt-5.2-codex".to_string()));
+        assert!(!should_show_model_migration_prompt(
+            "gpt-5.1-codex",
+            "gpt-5.2-codex",
             &seen,
             &all_model_presets()
         ));
